@@ -89,13 +89,19 @@ def _build_report(db: Session, start_date: Optional[str], end_date: Optional[str
     driver_ids_from_dispatch = set(d.driver_id for d in dispatches if d.driver_id)
     dept_from_dispatch = set(d.applicant_dept for d in dispatches if d.applicant_dept)
 
+    scoped_vehicle_ids = None
+    if vehicle_id:
+        scoped_vehicle_ids = {vehicle_id}
+    elif driver_id or department:
+        scoped_vehicle_ids = vehicle_ids_from_dispatch.copy() if vehicle_ids_from_dispatch else {-1}
+
     expense_q = db.query(Expense)
     if sd:
         expense_q = expense_q.filter(Expense.date >= sd)
     if ed:
         expense_q = expense_q.filter(Expense.date <= ed)
-    if vehicle_id:
-        expense_q = expense_q.filter(Expense.vehicle_id == vehicle_id)
+    if scoped_vehicle_ids is not None:
+        expense_q = expense_q.filter(Expense.vehicle_id.in_(scoped_vehicle_ids))
     expenses = expense_q.all()
 
     maint_q = db.query(MaintenanceRecord).filter(MaintenanceRecord.status == "completed")
@@ -103,8 +109,8 @@ def _build_report(db: Session, start_date: Optional[str], end_date: Optional[str
         maint_q = maint_q.filter(MaintenanceRecord.actual_date >= sd)
     if ed:
         maint_q = maint_q.filter(MaintenanceRecord.actual_date <= ed)
-    if vehicle_id:
-        maint_q = maint_q.filter(MaintenanceRecord.vehicle_id == vehicle_id)
+    if scoped_vehicle_ids is not None:
+        maint_q = maint_q.filter(MaintenanceRecord.vehicle_id.in_(scoped_vehicle_ids))
     maintenance_records = maint_q.all()
 
     vehicle_ids_in_scope = set()
@@ -116,8 +122,8 @@ def _build_report(db: Session, start_date: Optional[str], end_date: Optional[str
     for m in maintenance_records:
         vehicle_ids_in_scope.add(m.vehicle_id)
 
-    if vehicle_id:
-        vehicle_ids_in_scope = {vehicle_id}
+    if scoped_vehicle_ids is not None:
+        vehicle_ids_in_scope = vehicle_ids_in_scope & scoped_vehicle_ids
 
     vehicles_map = {}
     if vehicle_ids_in_scope:
