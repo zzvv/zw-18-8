@@ -36,6 +36,7 @@
           </el-button>
         </el-form-item>
       </el-form>
+      <el-alert v-if="reportData.scope_note" :title="reportData.scope_note" type="info" :closable="false" show-icon />
     </el-card>
 
     <el-row :gutter="16" class="summary-row">
@@ -68,15 +69,20 @@
           <el-table-column prop="parking_cost" label="停车费(元)" width="110" sortable>
             <template #default="{ row }">¥{{ row.parking_cost.toFixed(2) }}</template>
           </el-table-column>
-          <el-table-column prop="maintenance_cost" label="维保费用(元)" width="120" sortable>
-            <template #default="{ row }">¥{{ row.maintenance_cost.toFixed(2) }}</template>
-          </el-table-column>
-          <el-table-column prop="repair_expense" label="维修费(元)" width="110" sortable>
-            <template #default="{ row }">¥{{ row.repair_expense.toFixed(2) }}</template>
-          </el-table-column>
-          <el-table-column prop="insurance_expense" label="保险费(元)" width="110" sortable>
-            <template #default="{ row }">¥{{ row.insurance_expense.toFixed(2) }}</template>
-          </el-table-column>
+          <template v-if="includeVehicleLevelCost">
+            <el-table-column prop="maintenance_cost" label="维保费用(元)" width="120" sortable>
+              <template #default="{ row }">¥{{ row.maintenance_cost.toFixed(2) }}</template>
+            </el-table-column>
+            <el-table-column prop="repair_expense" label="维修费(元)" width="110" sortable>
+              <template #default="{ row }">¥{{ row.repair_expense.toFixed(2) }}</template>
+            </el-table-column>
+            <el-table-column prop="insurance_expense" label="保险费(元)" width="110" sortable>
+              <template #default="{ row }">¥{{ row.insurance_expense.toFixed(2) }}</template>
+            </el-table-column>
+            <el-table-column prop="other_expense" label="其他费用(元)" width="110" sortable>
+              <template #default="{ row }">¥{{ row.other_expense.toFixed(2) }}</template>
+            </el-table-column>
+          </template>
           <el-table-column prop="total_cost" label="总费用(元)" width="120" sortable>
             <template #default="{ row }"><span class="cost-total">¥{{ row.total_cost.toFixed(2) }}</span></template>
           </el-table-column>
@@ -106,18 +112,20 @@
           <el-table-column prop="parking_cost" label="停车费(元)" width="100" sortable>
             <template #default="{ row }">¥{{ row.parking_cost.toFixed(2) }}</template>
           </el-table-column>
-          <el-table-column prop="maintenance_cost" label="维保费用(元)" width="110" sortable>
-            <template #default="{ row }">¥{{ row.maintenance_cost.toFixed(2) }}</template>
-          </el-table-column>
-          <el-table-column prop="repair_expense" label="维修费(元)" width="100" sortable>
-            <template #default="{ row }">¥{{ row.repair_expense.toFixed(2) }}</template>
-          </el-table-column>
-          <el-table-column prop="insurance_expense" label="保险费(元)" width="100" sortable>
-            <template #default="{ row }">¥{{ row.insurance_expense.toFixed(2) }}</template>
-          </el-table-column>
-          <el-table-column prop="other_expense" label="其他费用(元)" width="100" sortable>
-            <template #default="{ row }">¥{{ row.other_expense.toFixed(2) }}</template>
-          </el-table-column>
+          <template v-if="includeVehicleLevelCost">
+            <el-table-column prop="maintenance_cost" label="维保费用(元)" width="110" sortable>
+              <template #default="{ row }">¥{{ row.maintenance_cost.toFixed(2) }}</template>
+            </el-table-column>
+            <el-table-column prop="repair_expense" label="维修费(元)" width="100" sortable>
+              <template #default="{ row }">¥{{ row.repair_expense.toFixed(2) }}</template>
+            </el-table-column>
+            <el-table-column prop="insurance_expense" label="保险费(元)" width="100" sortable>
+              <template #default="{ row }">¥{{ row.insurance_expense.toFixed(2) }}</template>
+            </el-table-column>
+            <el-table-column prop="other_expense" label="其他费用(元)" width="100" sortable>
+              <template #default="{ row }">¥{{ row.other_expense.toFixed(2) }}</template>
+            </el-table-column>
+          </template>
           <el-table-column prop="total_cost" label="总费用(元)" width="110" sortable>
             <template #default="{ row }"><span class="cost-total">¥{{ row.total_cost.toFixed(2) }}</span></template>
           </el-table-column>
@@ -143,18 +151,20 @@
           <el-table-column prop="parking_cost" label="停车费(元)" width="100" sortable>
             <template #default="{ row }">¥{{ row.parking_cost.toFixed(2) }}</template>
           </el-table-column>
-          <el-table-column prop="maintenance_cost" label="维保费用(元)" width="110" sortable>
-            <template #default="{ row }">¥{{ row.maintenance_cost.toFixed(2) }}</template>
-          </el-table-column>
-          <el-table-column prop="repair_expense" label="维修费(元)" width="100" sortable>
-            <template #default="{ row }">¥{{ row.repair_expense.toFixed(2) }}</template>
-          </el-table-column>
-          <el-table-column prop="insurance_expense" label="保险费(元)" width="100" sortable>
-            <template #default="{ row }">¥{{ row.insurance_expense.toFixed(2) }}</template>
-          </el-table-column>
-          <el-table-column prop="other_expense" label="其他费用(元)" width="100" sortable>
-            <template #default="{ row }">¥{{ row.other_expense.toFixed(2) }}</template>
-          </el-table-column>
+          <template v-if="includeVehicleLevelCost">
+            <el-table-column prop="maintenance_cost" label="维保费用(元)" width="110" sortable>
+              <template #default="{ row }">¥{{ row.maintenance_cost.toFixed(2) }}</template>
+            </el-table-column>
+            <el-table-column prop="repair_expense" label="维修费(元)" width="100" sortable>
+              <template #default="{ row }">¥{{ row.repair_expense.toFixed(2) }}</template>
+            </el-table-column>
+            <el-table-column prop="insurance_expense" label="保险费(元)" width="100" sortable>
+              <template #default="{ row }">¥{{ row.insurance_expense.toFixed(2) }}</template>
+            </el-table-column>
+            <el-table-column prop="other_expense" label="其他费用(元)" width="100" sortable>
+              <template #default="{ row }">¥{{ row.other_expense.toFixed(2) }}</template>
+            </el-table-column>
+          </template>
           <el-table-column prop="total_cost" label="总费用(元)" width="110" sortable>
             <template #default="{ row }"><span class="cost-total">¥{{ row.total_cost.toFixed(2) }}</span></template>
           </el-table-column>
@@ -196,23 +206,34 @@ const filters = ref({
   department: null,
 })
 const filterOptions = ref({ vehicles: [], drivers: [], departments: [] })
-const reportData = ref({ summary: {}, vehicle_stats: [], driver_stats: [], department_stats: [] })
+const reportData = ref({
+  summary: {}, vehicle_stats: [], driver_stats: [], department_stats: [],
+  include_vehicle_level_cost: true, scope_note: '',
+})
 const activeTab = ref('vehicle')
 const pieChartRef = ref(null)
 const barChartRef = ref(null)
 let pieChart = null
 let barChart = null
 
+const includeVehicleLevelCost = computed(() => reportData.value.include_vehicle_level_cost !== false)
+
 const summaryCards = computed(() => {
   const s = reportData.value.summary || {}
-  return [
+  const cards = [
     { label: '涉及车辆', value: s.total_vehicles || 0, color: '#409eff' },
     { label: '调度次数', value: s.total_dispatches || 0, color: '#67c23a' },
     { label: '总里程(km)', value: (s.total_mileage || 0).toLocaleString(), color: '#e6a23c' },
     { label: '油费合计', value: '¥' + (s.total_fuel_cost || 0).toFixed(2), color: '#f56c6c' },
-    { label: '维保合计', value: '¥' + (s.total_maintenance_cost || 0).toFixed(2), color: '#909399' },
-    { label: '总费用', value: '¥' + (s.total_cost || 0).toFixed(2), color: '#f56c6c' },
   ]
+  if (includeVehicleLevelCost.value) {
+    cards.push({ label: '维保合计', value: '¥' + (s.total_maintenance_cost || 0).toFixed(2), color: '#909399' })
+  }
+  cards.push({ label: '总费用', value: '¥' + (s.total_cost || 0).toFixed(2), color: '#f56c6c' })
+  while (cards.length < 6) {
+    cards.splice(cards.length - 1, 0, { label: '-', value: '-', color: '#c0c4cc' })
+  }
+  return cards
 })
 
 function getParams() {
@@ -257,7 +278,11 @@ function vehicleSummary({ columns, data }) {
   const sums = []
   columns.forEach((col, idx) => {
     if (idx === 0) { sums[idx] = '合计'; return }
-    const fields = ['dispatch_count', 'total_mileage', 'fuel_cost', 'toll_cost', 'parking_cost', 'maintenance_cost', 'repair_expense', 'insurance_expense', 'total_cost']
+    const baseFields = ['dispatch_count', 'total_mileage', 'fuel_cost', 'toll_cost', 'parking_cost', 'total_cost']
+    const extraFields = includeVehicleLevelCost.value
+      ? ['maintenance_cost', 'repair_expense', 'insurance_expense', 'other_expense']
+      : []
+    const fields = [...baseFields, ...extraFields]
     if (fields.includes(col.property)) {
       const val = data.reduce((prev, curr) => prev + (Number(curr[col.property]) || 0), 0)
       sums[idx] = col.property === 'total_mileage' || col.property === 'dispatch_count'
@@ -274,7 +299,11 @@ function driverSummary({ columns, data }) {
   const sums = []
   columns.forEach((col, idx) => {
     if (idx === 0) { sums[idx] = '合计'; return }
-    const fields = ['dispatch_count', 'total_mileage', 'fuel_cost', 'toll_cost', 'parking_cost', 'maintenance_cost', 'repair_expense', 'insurance_expense', 'other_expense', 'total_cost']
+    const baseFields = ['dispatch_count', 'total_mileage', 'fuel_cost', 'toll_cost', 'parking_cost', 'total_cost']
+    const extraFields = includeVehicleLevelCost.value
+      ? ['maintenance_cost', 'repair_expense', 'insurance_expense', 'other_expense']
+      : []
+    const fields = [...baseFields, ...extraFields]
     if (fields.includes(col.property)) {
       const val = data.reduce((prev, curr) => prev + (Number(curr[col.property]) || 0), 0)
       sums[idx] = col.property === 'total_mileage' || col.property === 'dispatch_count'
@@ -291,7 +320,11 @@ function deptSummary({ columns, data }) {
   const sums = []
   columns.forEach((col, idx) => {
     if (idx === 0) { sums[idx] = '合计'; return }
-    const fields = ['dispatch_count', 'total_mileage', 'fuel_cost', 'toll_cost', 'parking_cost', 'maintenance_cost', 'repair_expense', 'insurance_expense', 'other_expense', 'total_cost']
+    const baseFields = ['dispatch_count', 'total_mileage', 'fuel_cost', 'toll_cost', 'parking_cost', 'total_cost']
+    const extraFields = includeVehicleLevelCost.value
+      ? ['maintenance_cost', 'repair_expense', 'insurance_expense', 'other_expense']
+      : []
+    const fields = [...baseFields, ...extraFields]
     if (fields.includes(col.property)) {
       const val = data.reduce((prev, curr) => prev + (Number(curr[col.property]) || 0), 0)
       sums[idx] = col.property === 'total_mileage' || col.property === 'dispatch_count'
@@ -313,44 +346,56 @@ function renderCharts() {
 
   pieChart = echarts.init(pieChartRef.value)
   const s = reportData.value.summary || {}
+
+  const pieData = [
+    { value: s.total_fuel_cost || 0, name: '油费', itemStyle: { color: '#409eff' } },
+    { value: vs.reduce((a, v) => a + (v.toll_cost || 0), 0), name: '过路费', itemStyle: { color: '#67c23a' } },
+    { value: vs.reduce((a, v) => a + (v.parking_cost || 0), 0), name: '停车费', itemStyle: { color: '#909399' } },
+  ]
+  if (includeVehicleLevelCost.value) {
+    pieData.push({ value: s.total_maintenance_cost || 0, name: '维保', itemStyle: { color: '#e6a23c' } })
+    pieData.push({ value: vs.reduce((a, v) => a + (v.repair_expense || 0), 0), name: '维修费', itemStyle: { color: '#f56c6c' } })
+    pieData.push({ value: vs.reduce((a, v) => a + (v.insurance_expense || 0), 0), name: '保险费', itemStyle: { color: '#b37feb' } })
+  }
+
   pieChart.setOption({
     tooltip: { trigger: 'item', formatter: '{b}: ¥{c} ({d}%)' },
     legend: { bottom: 0 },
-    series: [{
-      type: 'pie',
-      radius: ['40%', '70%'],
-      label: { formatter: '{b}\n¥{c}' },
-      data: [
-        { value: s.total_fuel_cost || 0, name: '油费', itemStyle: { color: '#409eff' } },
-        { value: s.total_maintenance_cost || 0, name: '维保', itemStyle: { color: '#e6a23c' } },
-        { value: vs.reduce((a, v) => a + (v.toll_cost || 0), 0), name: '过路费', itemStyle: { color: '#67c23a' } },
-        { value: vs.reduce((a, v) => a + (v.parking_cost || 0), 0), name: '停车费', itemStyle: { color: '#909399' } },
-        { value: vs.reduce((a, v) => a + (v.repair_expense || 0), 0), name: '维修费', itemStyle: { color: '#f56c6c' } },
-        { value: vs.reduce((a, v) => a + (v.insurance_expense || 0), 0), name: '保险费', itemStyle: { color: '#b37feb' } },
-      ],
-    }],
+    series: [{ type: 'pie', radius: ['40%', '70%'], label: { formatter: '{b}\n¥{c}' }, data: pieData }],
   })
 
   barChart = echarts.init(barChartRef.value)
+  const barSeries = [
+    { name: '油费', type: 'bar', stack: 'cost', data: vs.map(v => v.fuel_cost), itemStyle: { color: '#409eff' } },
+    { name: '过路费', type: 'bar', stack: 'cost', data: vs.map(v => v.toll_cost), itemStyle: { color: '#67c23a' } },
+    { name: '停车费', type: 'bar', stack: 'cost', data: vs.map(v => v.parking_cost), itemStyle: { color: '#909399' } },
+  ]
+  if (includeVehicleLevelCost.value) {
+    barSeries.push({ name: '维保', type: 'bar', stack: 'cost', data: vs.map(v => v.maintenance_cost), itemStyle: { color: '#e6a23c' } })
+    barSeries.push({ name: '维修', type: 'bar', stack: 'cost', data: vs.map(v => v.repair_expense), itemStyle: { color: '#f56c6c' } })
+    barSeries.push({ name: '保险', type: 'bar', stack: 'cost', data: vs.map(v => v.insurance_expense), itemStyle: { color: '#b37feb' } })
+  }
+  const legendData = barSeries.map(s => s.name)
+
   barChart.setOption({
     tooltip: { trigger: 'axis' },
-    legend: { data: ['油费', '维保', '过路费', '停车费', '维修', '保险'], bottom: 0 },
+    legend: { data: legendData, bottom: 0 },
     grid: { left: 60, right: 20, top: 20, bottom: 50 },
     xAxis: { type: 'category', data: vs.map(v => v.plate_no) },
     yAxis: { type: 'value', name: '元' },
-    series: [
-      { name: '油费', type: 'bar', stack: 'cost', data: vs.map(v => v.fuel_cost), itemStyle: { color: '#409eff' } },
-      { name: '维保', type: 'bar', stack: 'cost', data: vs.map(v => v.maintenance_cost), itemStyle: { color: '#e6a23c' } },
-      { name: '过路费', type: 'bar', stack: 'cost', data: vs.map(v => v.toll_cost), itemStyle: { color: '#67c23a' } },
-      { name: '停车费', type: 'bar', stack: 'cost', data: vs.map(v => v.parking_cost), itemStyle: { color: '#909399' } },
-      { name: '维修', type: 'bar', stack: 'cost', data: vs.map(v => v.repair_expense), itemStyle: { color: '#f56c6c' } },
-      { name: '保险', type: 'bar', stack: 'cost', data: vs.map(v => v.insurance_expense), itemStyle: { color: '#b37feb' } },
-    ],
+    series: barSeries,
   })
 }
 
 watch(activeTab, async (val) => {
   if (val === 'chart') {
+    await nextTick()
+    renderCharts()
+  }
+})
+
+watch(includeVehicleLevelCost, async () => {
+  if (activeTab.value === 'chart') {
     await nextTick()
     renderCharts()
   }
@@ -362,7 +407,7 @@ onMounted(loadReport)
 <style scoped>
 .report-page { }
 .filter-card { margin-bottom: 16px; }
-.filter-form { display: flex; flex-wrap: wrap; gap: 0; align-items: center; }
+.filter-form { display: flex; flex-wrap: wrap; gap: 0; align-items: center; margin-bottom: 8px; }
 .summary-row { margin-bottom: 16px; }
 .stat-card { text-align: center; }
 .stat-value { font-size: 20px; font-weight: 700; }

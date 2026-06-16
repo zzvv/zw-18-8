@@ -13,8 +13,13 @@ from app.core.security import decode_token
 router = APIRouter()
 
 
-def _calc_vehicle_cost(vid, dispatches, expenses, maintenance_records, vehicles_map):
-    """计算单辆车在给定数据范围内的完整运营成本"""
+def _calc_vehicle_cost(vid, dispatches, expenses, maintenance_records, vehicles_map,
+                       include_vehicle_level_cost=True):
+    """
+    计算单车运营成本
+    include_vehicle_level_cost: 是否包含 expenses/maint 表中只能归属到车辆的费用
+                                按司机/部门筛选时应为 False，避免费用偏大
+    """
     v = vehicles_map.get(vid)
     if not v:
         return None
@@ -25,23 +30,40 @@ def _calc_vehicle_cost(vid, dispatches, expenses, maintenance_records, vehicles_
     dispatch_toll = sum(float(d.toll_cost or 0) for d in v_dispatches)
     dispatch_parking = sum(float(d.parking_cost or 0) for d in v_dispatches)
 
-    v_expenses = [e for e in expenses if e.vehicle_id == vid]
-    fuel_expense = sum(float(e.amount or 0) for e in v_expenses if e.expense_type == "fuel")
-    repair_expense = sum(float(e.amount or 0) for e in v_expenses if e.expense_type == "repair")
-    toll_expense = sum(float(e.amount or 0) for e in v_expenses if e.expense_type == "toll")
-    parking_expense = sum(float(e.amount or 0) for e in v_expenses if e.expense_type == "parking")
-    insurance_expense = sum(float(e.amount or 0) for e in v_expenses if e.expense_type == "insurance")
-    other_expense = sum(float(e.amount or 0) for e in v_expenses if e.expense_type == "other")
-    total_expense = sum(float(e.amount or 0) for e in v_expenses)
+    if include_vehicle_level_cost:
+        v_expenses = [e for e in expenses if e.vehicle_id == vid]
+        fuel_expense = sum(float(e.amount or 0) for e in v_expenses if e.expense_type == "fuel")
+        repair_expense = sum(float(e.amount or 0) for e in v_expenses if e.expense_type == "repair")
+        toll_expense = sum(float(e.amount or 0) for e in v_expenses if e.expense_type == "toll")
+        parking_expense = sum(float(e.amount or 0) for e in v_expenses if e.expense_type == "parking")
+        insurance_expense = sum(float(e.amount or 0) for e in v_expenses if e.expense_type == "insurance")
+        other_expense = sum(float(e.amount or 0) for e in v_expenses if e.expense_type == "other")
 
-    v_maint = [m for m in maintenance_records if m.vehicle_id == vid]
-    maint_cost = sum(float(m.cost or 0) for m in v_maint)
-    maint_count = len(v_maint)
+        v_maint = [m for m in maintenance_records if m.vehicle_id == vid]
+        maint_cost = sum(float(m.cost or 0) for m in v_maint)
+        maint_count = len(v_maint)
 
-    total_fuel = fuel_expense + dispatch_fuel
-    total_toll = toll_expense + dispatch_toll
-    total_parking = parking_expense + dispatch_parking
-    total_cost = total_expense + dispatch_fuel + dispatch_toll + dispatch_parking + maint_cost - fuel_expense - toll_expense - parking_expense
+        total_fuel = fuel_expense + dispatch_fuel
+        total_toll = toll_expense + dispatch_toll
+        total_parking = parking_expense + dispatch_parking
+        total_cost = (
+            fuel_expense + repair_expense + toll_expense + parking_expense
+            + insurance_expense + other_expense
+            + dispatch_fuel + dispatch_toll + dispatch_parking
+            + maint_cost
+            - fuel_expense - toll_expense - parking_expense
+        )
+    else:
+        fuel_expense = 0.0
+        repair_expense = 0.0
+        insurance_expense = 0.0
+        other_expense = 0.0
+        maint_cost = 0.0
+        maint_count = 0
+        total_fuel = dispatch_fuel
+        total_toll = dispatch_toll
+        total_parking = dispatch_parking
+        total_cost = dispatch_fuel + dispatch_toll + dispatch_parking
 
     return {
         "vehicle_id": vid,
@@ -71,6 +93,8 @@ def _build_report(db: Session, start_date: Optional[str], end_date: Optional[str
     ed = datetime.strptime(end_date, "%Y-%m-%d") if end_date else None
     if ed:
         ed = ed.replace(hour=23, minute=59, second=59)
+
+    include_vehicle_level_cost = (driver_id is None) and (department is None)
 
     dispatch_q = db.query(DispatchOrder).filter(DispatchOrder.status == "completed")
     if sd:
@@ -117,10 +141,11 @@ def _build_report(db: Session, start_date: Optional[str], end_date: Optional[str
     for d in dispatches:
         if d.vehicle_id:
             vehicle_ids_in_scope.add(d.vehicle_id)
-    for e in expenses:
-        vehicle_ids_in_scope.add(e.vehicle_id)
-    for m in maintenance_records:
-        vehicle_ids_in_scope.add(m.vehicle_id)
+    if include_vehicle_level_cost:
+        for e in expenses:
+            vehicle_ids_in_scope.add(e.vehicle_id)
+        for m in maintenance_records:
+            vehicle_ids_in_scope.add(m.vehicle_id)
 
     if scoped_vehicle_ids is not None:
         vehicle_ids_in_scope = vehicle_ids_in_scope & scoped_vehicle_ids
@@ -137,7 +162,8 @@ def _build_report(db: Session, start_date: Optional[str], end_date: Optional[str
 
     vehicle_stats_list = []
     for vid in vehicle_ids_in_scope:
-        stat = _calc_vehicle_cost(vid, dispatches, expenses, maintenance_records, vehicles_map)
+        stat = _calc_vehicle_cost(vid, dispatches, expenses, maintenance_records, vehicles_map,
+                                  include_vehicle_level_cost=include_vehicle_level_cost)
         if stat:
             v_dispatches = [d for d in dispatches if d.vehicle_id == vid]
             assigned_drivers = set()
@@ -170,44 +196,21 @@ def _build_report(db: Session, start_date: Optional[str], end_date: Optional[str
         driven_vids = set(d.vehicle_id for d in d_dispatches if d.vehicle_id)
         vehicle_names = [vehicles_map[vid].plate_no for vid in driven_vids if vid in vehicles_map]
 
-        d_fuel_total = 0.0
-        d_toll_total = 0.0
-        d_parking_total = 0.0
-        d_repair = 0.0
-        d_insurance = 0.0
-        d_other = 0.0
-        d_maint_cost = 0.0
-        d_maint_count = 0
-
-        for vid in driven_vids:
-            v_cost = _calc_vehicle_cost(vid, dispatches, expenses, maintenance_records, vehicles_map)
-            if v_cost:
-                d_fuel_total += v_cost["fuel_cost"]
-                d_toll_total += v_cost["toll_cost"]
-                d_parking_total += v_cost["parking_cost"]
-                d_repair += v_cost["repair_expense"]
-                d_insurance += v_cost["insurance_expense"]
-                d_other += v_cost["other_expense"]
-                d_maint_cost += v_cost["maintenance_cost"]
-                d_maint_count += v_cost["maintenance_count"]
-
-        total_d_cost = d_fuel_total + d_toll_total + d_parking_total + d_repair + d_insurance + d_other + d_maint_cost
-
         driver_stats_list.append({
             "driver_id": did,
             "name": dr.name,
             "phone": dr.phone,
             "dispatch_count": len(d_dispatches),
             "total_mileage": d_mileage,
-            "fuel_cost": round(d_fuel_total, 2),
-            "toll_cost": round(d_toll_total, 2),
-            "parking_cost": round(d_parking_total, 2),
-            "repair_expense": round(d_repair, 2),
-            "insurance_expense": round(d_insurance, 2),
-            "other_expense": round(d_other, 2),
-            "maintenance_cost": round(d_maint_cost, 2),
-            "maintenance_count": d_maint_count,
-            "total_cost": round(total_d_cost, 2),
+            "fuel_cost": round(d_fuel, 2),
+            "toll_cost": round(d_toll, 2),
+            "parking_cost": round(d_parking, 2),
+            "repair_expense": 0.0,
+            "insurance_expense": 0.0,
+            "other_expense": 0.0,
+            "maintenance_cost": 0.0,
+            "maintenance_count": 0,
+            "total_cost": round(d_fuel + d_toll + d_parking, 2),
             "vehicles": vehicle_names,
         })
 
@@ -225,48 +228,30 @@ def _build_report(db: Session, start_date: Optional[str], end_date: Optional[str
         dept_vids = set(d.vehicle_id for d in dept_dispatches if d.vehicle_id)
         vehicle_names = [vehicles_map[vid].plate_no for vid in dept_vids if vid in vehicles_map]
 
-        d_fuel_total = 0.0
-        d_toll_total = 0.0
-        d_parking_total = 0.0
-        d_repair = 0.0
-        d_insurance = 0.0
-        d_other = 0.0
-        d_maint_cost = 0.0
-        d_maint_count = 0
-
-        for vid in dept_vids:
-            v_cost = _calc_vehicle_cost(vid, dispatches, expenses, maintenance_records, vehicles_map)
-            if v_cost:
-                d_fuel_total += v_cost["fuel_cost"]
-                d_toll_total += v_cost["toll_cost"]
-                d_parking_total += v_cost["parking_cost"]
-                d_repair += v_cost["repair_expense"]
-                d_insurance += v_cost["insurance_expense"]
-                d_other += v_cost["other_expense"]
-                d_maint_cost += v_cost["maintenance_cost"]
-                d_maint_count += v_cost["maintenance_count"]
-
-        total_dept_cost = d_fuel_total + d_toll_total + d_parking_total + d_repair + d_insurance + d_other + d_maint_cost
-
         dept_stats_list.append({
             "department": dept,
             "dispatch_count": len(dept_dispatches),
             "total_mileage": dept_mileage,
-            "fuel_cost": round(d_fuel_total, 2),
-            "toll_cost": round(d_toll_total, 2),
-            "parking_cost": round(d_parking_total, 2),
-            "repair_expense": round(d_repair, 2),
-            "insurance_expense": round(d_insurance, 2),
-            "other_expense": round(d_other, 2),
-            "maintenance_cost": round(d_maint_cost, 2),
-            "maintenance_count": d_maint_count,
-            "total_cost": round(total_dept_cost, 2),
+            "fuel_cost": round(dept_fuel, 2),
+            "toll_cost": round(dept_toll, 2),
+            "parking_cost": round(dept_parking, 2),
+            "repair_expense": 0.0,
+            "insurance_expense": 0.0,
+            "other_expense": 0.0,
+            "maintenance_cost": 0.0,
+            "maintenance_count": 0,
+            "total_cost": round(dept_fuel + dept_toll + dept_parking, 2),
             "vehicles": vehicle_names,
         })
 
     all_vehicles = [{"id": v.id, "plate_no": v.plate_no} for v in db.query(Vehicle).filter(Vehicle.is_active == True).all()]
     all_drivers_list = [{"id": d.id, "name": d.name} for d in db.query(Driver).filter(Driver.is_active == True).all()]
     all_departments = sorted(dept_from_dispatch)
+
+    if include_vehicle_level_cost:
+        scope_note = "统计口径：包含调度单费用、费用登记、维保记录的完整运营成本"
+    else:
+        scope_note = "统计口径：按司机/部门归属统计，仅包含调度单中可直接归属的里程、油费、过路费、停车费；维保、维修、保险等车辆级费用无法归属到具体司机或部门，故不计入"
 
     summary = {
         "total_vehicles": len(vehicle_stats_list),
@@ -282,6 +267,8 @@ def _build_report(db: Session, start_date: Optional[str], end_date: Optional[str
         "vehicle_stats": vehicle_stats_list,
         "driver_stats": driver_stats_list,
         "department_stats": dept_stats_list,
+        "include_vehicle_level_cost": include_vehicle_level_cost,
+        "scope_note": scope_note,
         "filters": {
             "vehicles": all_vehicles,
             "drivers": all_drivers_list,
