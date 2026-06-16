@@ -93,20 +93,32 @@
         <el-table :data="reportData.driver_stats" size="small" border show-summary :summary-method="driverSummary" max-height="480">
           <el-table-column prop="name" label="司机" width="100" fixed />
           <el-table-column prop="phone" label="电话" width="130" />
-          <el-table-column prop="dispatch_count" label="调度次数" width="100" sortable />
-          <el-table-column prop="total_mileage" label="总里程(km)" width="120" sortable>
+          <el-table-column prop="dispatch_count" label="调度次数" width="90" sortable />
+          <el-table-column prop="total_mileage" label="总里程(km)" width="110" sortable>
             <template #default="{ row }">{{ row.total_mileage.toLocaleString() }}</template>
           </el-table-column>
-          <el-table-column prop="fuel_cost" label="油费(元)" width="110" sortable>
+          <el-table-column prop="fuel_cost" label="油费(元)" width="100" sortable>
             <template #default="{ row }">¥{{ row.fuel_cost.toFixed(2) }}</template>
           </el-table-column>
-          <el-table-column prop="toll_cost" label="过路费(元)" width="110" sortable>
+          <el-table-column prop="toll_cost" label="过路费(元)" width="100" sortable>
             <template #default="{ row }">¥{{ row.toll_cost.toFixed(2) }}</template>
           </el-table-column>
-          <el-table-column prop="parking_cost" label="停车费(元)" width="110" sortable>
+          <el-table-column prop="parking_cost" label="停车费(元)" width="100" sortable>
             <template #default="{ row }">¥{{ row.parking_cost.toFixed(2) }}</template>
           </el-table-column>
-          <el-table-column prop="total_cost" label="总费用(元)" width="120" sortable>
+          <el-table-column prop="maintenance_cost" label="维保费用(元)" width="110" sortable>
+            <template #default="{ row }">¥{{ row.maintenance_cost.toFixed(2) }}</template>
+          </el-table-column>
+          <el-table-column prop="repair_expense" label="维修费(元)" width="100" sortable>
+            <template #default="{ row }">¥{{ row.repair_expense.toFixed(2) }}</template>
+          </el-table-column>
+          <el-table-column prop="insurance_expense" label="保险费(元)" width="100" sortable>
+            <template #default="{ row }">¥{{ row.insurance_expense.toFixed(2) }}</template>
+          </el-table-column>
+          <el-table-column prop="other_expense" label="其他费用(元)" width="100" sortable>
+            <template #default="{ row }">¥{{ row.other_expense.toFixed(2) }}</template>
+          </el-table-column>
+          <el-table-column prop="total_cost" label="总费用(元)" width="110" sortable>
             <template #default="{ row }"><span class="cost-total">¥{{ row.total_cost.toFixed(2) }}</span></template>
           </el-table-column>
           <el-table-column label="驾驶车辆" min-width="160">
@@ -117,22 +129,37 @@
 
       <el-tab-pane label="按部门统计" name="department">
         <el-table :data="reportData.department_stats" size="small" border show-summary :summary-method="deptSummary" max-height="480">
-          <el-table-column prop="department" label="部门" width="160" fixed />
-          <el-table-column prop="dispatch_count" label="调度次数" width="110" sortable />
-          <el-table-column prop="total_mileage" label="总里程(km)" width="130" sortable>
+          <el-table-column prop="department" label="部门" width="140" fixed />
+          <el-table-column prop="dispatch_count" label="调度次数" width="90" sortable />
+          <el-table-column prop="total_mileage" label="总里程(km)" width="110" sortable>
             <template #default="{ row }">{{ row.total_mileage.toLocaleString() }}</template>
           </el-table-column>
-          <el-table-column prop="fuel_cost" label="油费(元)" width="120" sortable>
+          <el-table-column prop="fuel_cost" label="油费(元)" width="100" sortable>
             <template #default="{ row }">¥{{ row.fuel_cost.toFixed(2) }}</template>
           </el-table-column>
-          <el-table-column prop="toll_cost" label="过路费(元)" width="120" sortable>
+          <el-table-column prop="toll_cost" label="过路费(元)" width="100" sortable>
             <template #default="{ row }">¥{{ row.toll_cost.toFixed(2) }}</template>
           </el-table-column>
-          <el-table-column prop="parking_cost" label="停车费(元)" width="120" sortable>
+          <el-table-column prop="parking_cost" label="停车费(元)" width="100" sortable>
             <template #default="{ row }">¥{{ row.parking_cost.toFixed(2) }}</template>
           </el-table-column>
-          <el-table-column prop="total_cost" label="总费用(元)" width="130" sortable>
+          <el-table-column prop="maintenance_cost" label="维保费用(元)" width="110" sortable>
+            <template #default="{ row }">¥{{ row.maintenance_cost.toFixed(2) }}</template>
+          </el-table-column>
+          <el-table-column prop="repair_expense" label="维修费(元)" width="100" sortable>
+            <template #default="{ row }">¥{{ row.repair_expense.toFixed(2) }}</template>
+          </el-table-column>
+          <el-table-column prop="insurance_expense" label="保险费(元)" width="100" sortable>
+            <template #default="{ row }">¥{{ row.insurance_expense.toFixed(2) }}</template>
+          </el-table-column>
+          <el-table-column prop="other_expense" label="其他费用(元)" width="100" sortable>
+            <template #default="{ row }">¥{{ row.other_expense.toFixed(2) }}</template>
+          </el-table-column>
+          <el-table-column prop="total_cost" label="总费用(元)" width="110" sortable>
             <template #default="{ row }"><span class="cost-total">¥{{ row.total_cost.toFixed(2) }}</span></template>
+          </el-table-column>
+          <el-table-column label="使用车辆" min-width="160">
+            <template #default="{ row }">{{ row.vehicles.join('、') || '-' }}</template>
           </el-table-column>
         </el-table>
       </el-tab-pane>
@@ -247,7 +274,7 @@ function driverSummary({ columns, data }) {
   const sums = []
   columns.forEach((col, idx) => {
     if (idx === 0) { sums[idx] = '合计'; return }
-    const fields = ['dispatch_count', 'total_mileage', 'fuel_cost', 'toll_cost', 'parking_cost', 'total_cost']
+    const fields = ['dispatch_count', 'total_mileage', 'fuel_cost', 'toll_cost', 'parking_cost', 'maintenance_cost', 'repair_expense', 'insurance_expense', 'other_expense', 'total_cost']
     if (fields.includes(col.property)) {
       const val = data.reduce((prev, curr) => prev + (Number(curr[col.property]) || 0), 0)
       sums[idx] = col.property === 'total_mileage' || col.property === 'dispatch_count'
@@ -264,7 +291,7 @@ function deptSummary({ columns, data }) {
   const sums = []
   columns.forEach((col, idx) => {
     if (idx === 0) { sums[idx] = '合计'; return }
-    const fields = ['dispatch_count', 'total_mileage', 'fuel_cost', 'toll_cost', 'parking_cost', 'total_cost']
+    const fields = ['dispatch_count', 'total_mileage', 'fuel_cost', 'toll_cost', 'parking_cost', 'maintenance_cost', 'repair_expense', 'insurance_expense', 'other_expense', 'total_cost']
     if (fields.includes(col.property)) {
       const val = data.reduce((prev, curr) => prev + (Number(curr[col.property]) || 0), 0)
       sums[idx] = col.property === 'total_mileage' || col.property === 'dispatch_count'
