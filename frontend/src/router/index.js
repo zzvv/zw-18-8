@@ -14,6 +14,7 @@ const routes = [
       { path: 'dispatch', component: () => import('../views/Dispatch.vue') },
       { path: 'maintenance', component: () => import('../views/Maintenance.vue') },
       { path: 'expenses', component: () => import('../views/Expenses.vue') },
+      { path: 'report', component: () => import('../views/Report.vue') },
       { path: 'users', component: () => import('../views/Users.vue') },
     ]
   }

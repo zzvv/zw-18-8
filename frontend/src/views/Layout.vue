@@ -12,6 +12,7 @@
         <el-menu-item index="/dispatch"><el-icon><Guide /></el-icon><span>调度派车</span></el-menu-item>
         <el-menu-item index="/maintenance"><el-icon><FirstAidKit /></el-icon><span>维保管理</span></el-menu-item>
         <el-menu-item index="/expenses"><el-icon><Money /></el-icon><span>费用统计</span></el-menu-item>
+        <el-menu-item index="/report"><el-icon><DataAnalysis /></el-icon><span>运营报表</span></el-menu-item>
         <el-menu-item index="/users" v-if="userStore.isAdmin"><el-icon><UserFilled /></el-icon><span>用户管理</span></el-menu-item>
       </el-menu>
     </el-aside>
@@ -45,6 +46,7 @@ const pageTitle = computed(() => {
     '/dispatch': '调度派车',
     '/maintenance': '维保管理',
     '/expenses': '费用统计',
+    '/report': '运营报表',
     '/users': '用户管理',
   }
   return map[route.path] || '车辆调度'
